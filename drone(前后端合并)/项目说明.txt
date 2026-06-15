@@ -1,0 +1,181 @@
+================================================================================
+                        无人机信息管理系统 - 项目说明
+================================================================================
+
+一、项目概述
+-----------
+本项目是一个基于Spring Boot开发的无人机信息管理系统，实现了无人机信息的录入、
+查询、修改、删除等功能，并支持AI自动生成无人机属性。
+
+二、技术栈
+---------
+【系统环境】
+- Java EE 8
+- Servlet 3.0
+- Apache Maven 3
+
+【主框架】
+- Spring Boot 2.2.x
+- Spring Framework 5.2.x
+- Apache Shiro 1.7
+
+【持久层】
+- Apache MyBatis 3.5.x
+- Hibernate Validation 6.0.x
+- Alibaba Druid 1.2.x
+
+【视图层】
+- Bootstrap 3.3.7
+- Thymeleaf 3.0.x
+
+【数据库】
+- SQLite（默认，适合开发）
+- MySQL（适合生产环境）
+
+三、项目结构
+-----------
+drone/
+├── src/main/java/com/drone/
+│   ├── config/              # 配置类
+│   │   ├── DataSourceConfig.java      # 数据源配置（支持SQLite/MySQL切换）
+│   │   ├── DatabaseInitializer.java   # 数据库初始化
+│   │   ├── MyBatisConfig.java         # MyBatis配置
+│   │   ├── ShiroConfig.java           # Shiro安全框架配置
+│   │   └── WebMvcConfig.java          # Web MVC配置
+│   ├── controller/          # 控制器层
+│   │   ├── ApiController.java         # REST API接口
+│   │   ├── DroneController.java       # 无人机管理控制器
+│   │   └── LoginController.java       # 登录控制器
+│   ├── dao/                 # 数据访问层接口
+│   │   ├── mapper/          # MyBatis Mapper接口
+│   │   │   ├── DroneMapper.java
+│   │   │   └── UserMapper.java
+│   │   ├── DroneDao.java              # 无人机DAO接口
+│   │   └── UserDao.java               # 用户DAO接口
+│   ├── entity/              # 实体类
+│   │   ├── common/          # 通用实体
+│   │   │   ├── PageResult.java        # 分页结果封装
+│   │   │   └── Result.java            # 通用响应封装
+│   │   ├── Drone.java                 # 无人机实体
+│   │   ├── Role.java                  # 角色实体
+│   │   └── User.java                  # 用户实体
+│   ├── exception/           # 异常处理
+│   │   └── GlobalExceptionHandler.java
+│   ├── interceptor/         # 拦截器（独立包）
+│   │   ├── AuthenticationInterceptor.java   # 认证拦截器
+│   │   └── RequestLogInterceptor.java       # 请求日志拦截器
+│   ├── service/             # 服务层接口
+│   │   ├── impl/            # 服务层实现（分离）
+│   │   │   ├── DroneServiceImpl.java
+│   │   │   └── UserServiceImpl.java
+│   │   ├── DroneService.java
+│   │   └── UserService.java
+│   ├── shiro/               # Shiro相关
+│   │   └── UserRealm.java           # 用户认证授权
+│   ├── util/                # 工具类
+│   │   ├── DroneAttributeGenerator.java   # AI属性生成器
+│   │   └── MD5Util.java                   # MD5加密工具
+│   └── DroneManagementApplication.java    # 启动类
+├── src/main/resources/
+│   ├── mapper/              # MyBatis XML映射文件
+│   │   ├── DroneMapper.xml
+│   │   └── UserMapper.xml
+│   ├── templates/           # Thymeleaf模板页面
+│   │   ├── drone/           # 无人机管理页面
+│   │   │   ├── detail.html      # 详情页
+│   │   │   ├── form.html        # 表单页（新增/编辑）
+│   │   │   └── list.html        # 列表页
+│   │   ├── error.html       # 错误页面
+│   │   ├── index.html       # 首页
+│   │   └── login.html       # 登录页
+│   └── application.yml      # 配置文件
+├── pom.xml                  # Maven配置
+└── README.md                # 详细说明文档
+
+四、核心功能
+-----------
+1. 无人机信息管理
+   - 录入：支持手动录入和AI自动生成属性
+   - 查询：多条件筛选、分页查询
+   - 修改：完整的字段编辑
+   - 删除：单条删除和批量删除
+
+2. AI智能生成
+   - 根据名称自动生成完整属性
+   - 支持选择制造商定制生成
+   - 自动生成序列号
+   - 智能生成技术参数（重量、飞行时间、速度等）
+
+3. 系统功能
+   - 用户登录认证（Shiro）
+   - 请求日志记录（拦截器打印请求信息）
+   - 全局异常处理
+   - 数据校验（Hibernate Validation）
+
+4. 数据库支持
+   - SQLite：默认，适合开发和单机部署
+   - MySQL：适合生产环境
+   - 自动创建表结构
+
+五、运行说明
+-----------
+【环境要求】
+- JDK 1.8+
+- Maven 3.0+
+
+【编译运行】
+1. 编译打包：
+   mvn clean package
+
+2. 运行项目：
+   java -jar target/drone-management-1.0.0.jar
+   
+   或：
+   mvn spring-boot:run
+
+3. 访问系统：
+   地址：http://localhost:8080
+   账号：admin
+   密码：admin123
+
+【数据库切换】
+修改 src/main/resources/application.yml：
+  spring:
+    profiles:
+      active: sqlite    # 使用SQLite
+      # active: mysql   # 使用MySQL
+
+六、设计规范
+-----------
+1. 接口与实现分离
+   - Service接口放在 service 包
+   - Service实现放在 service.impl 包
+
+2. 拦截器独立包
+   - 所有拦截器放在 interceptor 包
+   - 执行时打印请求信息
+
+3. 分层架构
+   - Controller -> Service -> Dao -> Mapper
+   - 各层职责清晰，便于维护
+
+七、API接口
+----------
+系统提供RESTful API：
+- GET    /api/drones           获取所有无人机
+- GET    /api/drones/{id}      获取单个无人机
+- POST   /api/drones           创建无人机
+- PUT    /api/drones/{id}      更新无人机
+- DELETE /api/drones/{id}      删除无人机
+- GET    /api/drones/statistics 获取统计信息
+
+八、注意事项
+-----------
+1. 首次启动会自动创建数据库表结构和默认管理员账号
+2. SQLite数据库文件默认保存在用户主目录下：drone_management.db
+3. 切换MySQL时需要先创建数据库：drone_management
+4. 默认管理员密码已加密存储
+
+================================================================================
+                        开发完成日期：2026-05-14
+================================================================================

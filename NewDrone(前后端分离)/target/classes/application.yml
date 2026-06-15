@@ -1,0 +1,76 @@
+#应用程序配置文件，使用YAML格式，包含服务器、数据库、MyBatis和日志等配置。
+
+#服务器配置
+server: 
+  port: 8080 #服务器端口。
+  servlet:
+    context-path: / #应用上下文路径，即访问地址的前缀。
+
+#spring应用配置
+spring: #框架配置
+  application:
+    name: drone-management #应用名称。
+  profiles: #环境配置
+    active: sqlite  #激活环境，默认为sqlite，可以切换为mysql。
+  servlet: #文件上传配置
+    multipart: 
+      max-file-size: 10MB #上传单个文件最大大小。
+      max-request-size: 100MB #上传单个文件最大请求大小。
+
+--- #分隔符，隔开不同环境的配置
+spring: #数据库配置 。(sqlite: 文件型数据库)。
+  profiles: sqlite #激活环境。
+  datasource: #数据源配置。
+    type: com.alibaba.druid.pool.DruidDataSource #使用阿里巴巴的Druid连接池。连接池用于管理和缓存数据库连接，提高性能和资源利用率。
+    driver-class-name: org.sqlite.JDBC #数据库驱动类名。
+    url: jdbc:sqlite:${user.home}/drone_management.db #数据库链接地址，存储与用户主目录下的drone_management.db文件。
+    druid: #Druid连接池配置。
+      initial-size: 5 #初始连接数。
+      min-idle: 5 #最少空闲连接数。
+      max-active: 20 #最大活动连接数。
+      max-wait: 60000 #最大等待时间，单位毫秒。
+      test-while-idle: true #在空闲时测试连接有效性。
+      test-on-borrow: false #借用链接时不测试连接。
+      test-on-return: false #归还链接时不测试连接。
+
+--- #mysql：客户端和服务端数据库
+spring: 
+  profiles: mysql
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/drone_management?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root #数据库用户名。
+    password: root #数据库密码。
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+      max-wait: 60000
+      test-while-idle: true
+      test-on-borrow: false
+      test-on-return: false
+      validation-query: SELECT 1 #连接有效性检测语句，（MySQL 支持，SQLite 不支持）。
+
+--- #mybatis，用于定义和存放SQL映射文件和实体类的配置。
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml #mapperXML 文件位置。
+  type-aliases-package: com.drone.entity #实体类别名包，实体类是指与数据库表对应的Java类。
+  configuration: 
+    map-underscore-to-camel-case: true #下划线转换为驼峰命名。例：drone_name → droneName。
+    cache-enabled: true #二级缓存，用于提升查询性能。
+    lazy-loading-enabled: true #加载延迟，关联数据时才加载。
+    multiple-result-sets-enabled: true #支持返回多个结果集。
+    use-column-label: true #使用列标签而非列名。
+    use-generated-keys: true #插入后返回生成的主键。
+    default-executor-type: simple #默认执行器类型。
+    default-statement-timeout: 25000 #默认SQL语句超时时间，单位毫秒。
+
+# Logging
+logging: #日志配置，日志为程序运行的记录。
+  level:
+    com.drone: DEBUG #输出DEBUG级别日志，DEBUG用于排错，找bug。
+    org.springframework: INFO #输出INFO级别日志，INFO用于记录正常运行的信息。
+    org.apache.shiro: INFO #Shiro安全框架输出INFO级别日志。
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n" #控制台日志输出格式，包含时间、线程、日志级别、日志记录器和消息。

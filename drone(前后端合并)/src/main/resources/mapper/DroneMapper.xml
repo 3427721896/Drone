@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--该文件作用于定义Drone无人机数据库表的SQL操作映射关系-->
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.drone.dao.mapper.DroneMapper">
+
+    <resultMap id="BaseResultMap" type="com.drone.entity.Drone">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="drone_name" property="droneName" jdbcType="VARCHAR"/>
+        <result column="model" property="model" jdbcType="VARCHAR"/>
+        <result column="manufacturer" property="manufacturer" jdbcType="VARCHAR"/>
+        <result column="serial_number" property="serialNumber" jdbcType="VARCHAR"/>
+        <result column="weight" property="weight" jdbcType="DECIMAL"/>
+        <result column="max_flight_time" property="maxFlightTime" jdbcType="INTEGER"/>
+        <result column="max_flight_distance" property="maxFlightDistance" jdbcType="DECIMAL"/>
+        <result column="max_speed" property="maxSpeed" jdbcType="DECIMAL"/>
+        <result column="camera_resolution" property="cameraResolution" jdbcType="VARCHAR"/>
+        <result column="battery_capacity" property="batteryCapacity" jdbcType="INTEGER"/>
+        <result column="control_range" property="controlRange" jdbcType="DECIMAL"/>
+        <result column="purchase_date" property="purchaseDate" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="VARCHAR"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="created_at" property="createdAt" jdbcType="VARCHAR"/>
+        <result column="updated_at" property="updatedAt" jdbcType="VARCHAR"/>
+    </resultMap> <!-- 定义数据库列名与JAVA类属性的映射关系 -->
+
+    <sql id="Base_Column_List">
+        id, drone_name, model, manufacturer, serial_number, weight, max_flight_time,
+        max_flight_distance, max_speed, camera_resolution, battery_capacity, control_range,
+        purchase_date, status, description, created_at, updated_at
+    </sql> <!-- 定义基础列列表 -->
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap" parameterType="java.lang.Integer">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM drone
+        WHERE id = #{id,jdbcType=INTEGER}
+    </select>
+
+    <!-- 查询所有 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM drone
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 分页查询，根据条件筛选 -->
+    <select id="selectByPage" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM drone
+        <where>
+            <if test="droneName != null and droneName != ''">
+                AND drone_name LIKE '%' || #{droneName} || '%'
+            </if>
+            <if test="model != null and model != ''">
+                AND model = #{model}
+            </if>
+            <if test="manufacturer != null and manufacturer != ''">
+                AND manufacturer LIKE '%' || #{manufacturer} || '%'
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="serialNumber != null and serialNumber != ''">
+                AND serial_number = #{serialNumber}
+            </if>
+        </where>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 查询总数 -->
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM drone
+        <where>
+            <if test="droneName != null and droneName != ''">
+                AND drone_name LIKE '%' || #{droneName} || '%'
+            </if>
+            <if test="model != null and model != ''">
+                AND model = #{model}
+            </if>
+            <if test="manufacturer != null and manufacturer != ''">
+                AND manufacturer LIKE '%' || #{manufacturer} || '%'
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="serialNumber != null and serialNumber != ''">
+                AND serial_number = #{serialNumber}
+            </if>
+        </where>
+    </select>
+
+    <!-- 插入，插入新的无人机记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO drone (
+            drone_name, model, manufacturer, serial_number, weight, max_flight_time,
+            max_flight_distance, max_speed, camera_resolution, battery_capacity, control_range,
+            purchase_date, status, description, created_at, updated_at
+        ) VALUES (
+            #{droneName,jdbcType=VARCHAR},
+            #{model,jdbcType=VARCHAR},
+            #{manufacturer,jdbcType=VARCHAR},
+            #{serialNumber,jdbcType=VARCHAR},
+            #{weight,jdbcType=DECIMAL},
+            #{maxFlightTime,jdbcType=INTEGER},
+            #{maxFlightDistance,jdbcType=DECIMAL},
+            #{maxSpeed,jdbcType=DECIMAL},
+            #{cameraResolution,jdbcType=VARCHAR},
+            #{batteryCapacity,jdbcType=INTEGER},
+            #{controlRange,jdbcType=DECIMAL},
+            #{purchaseDate,jdbcType=VARCHAR},
+            #{status,jdbcType=VARCHAR},
+            #{description,jdbcType=VARCHAR},
+            datetime('now', 'localtime'),
+            datetime('now', 'localtime')
+        )
+    </insert>
+
+    <!-- 更新，用于修改无人机记录 -->
+    <update id="update">
+        UPDATE drone
+        <set>
+            <if test="droneName != null">
+                drone_name = #{droneName,jdbcType=VARCHAR},
+            </if>
+            <if test="model != null">
+                model = #{model,jdbcType=VARCHAR},
+            </if>
+            <if test="manufacturer != null">
+                manufacturer = #{manufacturer,jdbcType=VARCHAR},
+            </if>
+            <if test="serialNumber != null">
+                serial_number = #{serialNumber,jdbcType=VARCHAR},
+            </if>
+            <if test="weight != null">
+                weight = #{weight,jdbcType=DECIMAL},
+            </if>
+            <if test="maxFlightTime != null">
+                max_flight_time = #{maxFlightTime,jdbcType=INTEGER},
+            </if>
+            <if test="maxFlightDistance != null">
+                max_flight_distance = #{maxFlightDistance,jdbcType=DECIMAL},
+            </if>
+            <if test="maxSpeed != null">
+                max_speed = #{maxSpeed,jdbcType=DECIMAL},
+            </if>
+            <if test="cameraResolution != null">
+                camera_resolution = #{cameraResolution,jdbcType=VARCHAR},
+            </if>
+            <if test="batteryCapacity != null">
+                battery_capacity = #{batteryCapacity,jdbcType=INTEGER},
+            </if>
+            <if test="controlRange != null">
+                control_range = #{controlRange,jdbcType=DECIMAL},
+            </if>
+            <if test="purchaseDate != null">
+                purchase_date = #{purchaseDate,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                status = #{status,jdbcType=VARCHAR},
+            </if>
+            <if test="description != null">
+                description = #{description,jdbcType=VARCHAR},
+            </if>
+            updated_at = datetime('now', 'localtime')
+        </set>
+        WHERE id = #{id,jdbcType=INTEGER}
+    </update>
+
+    <!-- 删除 -->
+    <delete id="deleteById" parameterType="java.lang.Integer">
+        DELETE FROM drone WHERE id = #{id,jdbcType=INTEGER}
+    </delete>
+
+    <!-- 批量删除 -->
+    <delete id="deleteByIds">
+        DELETE FROM drone WHERE id IN
+        <foreach collection="array" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 根据序列号查询 -->
+    <select id="selectBySerialNumber" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM drone
+        WHERE serial_number = #{serialNumber,jdbcType=VARCHAR}
+    </select>
+
+    <!-- 根据状态统计数量 -->
+    <select id="countByStatus" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM drone WHERE status = #{status,jdbcType=VARCHAR}
+    </select>
+
+</mapper>

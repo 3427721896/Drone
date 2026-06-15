@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>无人机管理 - 无人机信息管理系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/css/bootstrap-theme.min.css">
+    <style>
+        body {
+            background-color: #f5f5f5;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 0;
+        }
+        .navbar-brand, .navbar-nav > li > a {
+            color: white !important;
+        }
+        .main-content {
+            padding: 20px;
+        }
+        .search-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .data-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .status-available { background-color: #28a745; color: white; }
+        .status-in-use { background-color: #007bff; color: white; }
+        .status-maintenance { background-color: #ffc107; color: #333; }
+        .status-retired { background-color: #6c757d; color: white; }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+        .pagination > .active > a {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+        .empty-state i {
+            font-size: 60px;
+            color: #ddd;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-default">
+        <div class="container-fluid">
+            <div class="navbar-header">
+                <a class="navbar-brand" href="/index">
+                    <i class="glyphicon glyphicon-plane"></i> 无人机管理系统
+                </a>
+            </div>
+            <div class="collapse navbar-collapse">
+                <ul class="nav navbar-nav">
+                    <li><a href="/index"><i class="glyphicon glyphicon-home"></i> 首页</a></li>
+                    <li class="active"><a href="/drone/list"><i class="glyphicon glyphicon-list"></i> 无人机管理</a></li>
+                </ul>
+                <ul class="nav navbar-nav navbar-right">
+                    <li><a href="/logout"><i class="glyphicon glyphicon-log-out"></i> 退出登录</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid main-content">
+        <!-- 搜索区域 -->
+        <div class="search-box">
+            <form class="form-inline" method="get" action="/drone/list">
+                <div class="form-group">
+                    <input type="text" class="form-control" name="droneName" 
+                           th:value="${droneName}" placeholder="无人机名称">
+                </div>
+                <div class="form-group">
+                    <input type="text" class="form-control" name="model" 
+                           th:value="${model}" placeholder="型号">
+                </div>
+                <div class="form-group">
+                    <input type="text" class="form-control" name="manufacturer" 
+                           th:value="${manufacturer}" placeholder="制造商">
+                </div>
+                <div class="form-group">
+                    <select class="form-control" name="status">
+                        <option value="">所有状态</option>
+                        <option value="AVAILABLE" th:selected="${status == 'AVAILABLE'}">可用</option>
+                        <option value="IN_USE" th:selected="${status == 'IN_USE'}">使用中</option>
+                        <option value="MAINTENANCE" th:selected="${status == 'MAINTENANCE'}">维护中</option>
+                        <option value="RETIRED" th:selected="${status == 'RETIRED'}">已退役</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="glyphicon glyphicon-search"></i> 查询
+                </button>
+                <a href="/drone/list" class="btn btn-default">
+                    <i class="glyphicon glyphicon-refresh"></i> 重置
+                </a>
+            </form>
+        </div>
+
+        <!-- 数据表格 -->
+        <div class="data-box">
+            <div class="clearfix mb-3">
+                <h3 class="pull-left">
+                    <i class="glyphicon glyphicon-list"></i> 无人机列表
+                    <small class="text-muted" th:text="'共 ' + ${pageResult.total} + ' 条记录'">共 0 条记录</small>
+                </h3>
+                <div class="pull-right">
+                    <a href="/drone/add" class="btn btn-success">
+                        <i class="glyphicon glyphicon-plus"></i> 新增无人机
+                    </a>
+                    <button type="button" class="btn btn-danger" onclick="batchDelete()">
+                        <i class="glyphicon glyphicon-trash"></i> 批量删除
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="selectAll"></th>
+                            <th>ID</th>
+                            <th>无人机名称</th>
+                            <th>型号</th>
+                            <th>制造商</th>
+                            <th>序列号</th>
+                            <th>最大飞行时间</th>
+                            <th>状态</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(pageResult.list)}">
+                            <td colspan="10" class="empty-state">
+                                <i class="glyphicon glyphicon-inbox"></i>
+                                <p>暂无数据</p>
+                                <a href="/drone/add" class="btn btn-primary">添加无人机</a>
+                            </td>
+                        </tr>
+                        <tr th:each="drone : ${pageResult.list}">
+                            <td><input type="checkbox" name="droneIds" th:value="${drone.id}"></td>
+                            <td th:text="${drone.id}">1</td>
+                            <td th:text="${drone.droneName}">无人机名称</td>
+                            <td th:text="${drone.model}">型号</td>
+                            <td th:text="${drone.manufacturer}">制造商</td>
+                            <td th:text="${drone.serialNumber}">序列号</td>
+                            <td th:text="${drone.maxFlightTime + ' 分钟'}">30 分钟</td>
+                            <td>
+                                <span class="status-badge" 
+                                      th:classappend="${drone.status == 'AVAILABLE' ? 'status-available' : 
+                                                      (drone.status == 'IN_USE' ? 'status-in-use' : 
+                                                      (drone.status == 'MAINTENANCE' ? 'status-maintenance' : 'status-retired'))}"
+                                      th:text="${drone.status == 'AVAILABLE' ? '可用' : 
+                                               (drone.status == 'IN_USE' ? '使用中' : 
+                                               (drone.status == 'MAINTENANCE' ? '维护中' : '已退役'))}">
+                                    状态
+                                </span>
+                            </td>
+                            <td th:text="${drone.createdAt}">2024-01-01</td>
+                            <td>
+                                <a th:href="@{/drone/detail/{id}(id=${drone.id})}" class="btn btn-info btn-xs" title="查看">
+                                    <i class="glyphicon glyphicon-eye-open"></i>
+                                </a>
+                                <a th:href="@{/drone/edit/{id}(id=${drone.id})}" class="btn btn-primary btn-xs" title="编辑">
+                                    <i class="glyphicon glyphicon-edit"></i>
+                                </a>
+                                <button type="button" class="btn btn-danger btn-xs" 
+                                        th:onclick="'deleteDrone(' + ${drone.id} + ')'" title="删除">
+                                    <i class="glyphicon glyphicon-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 分页 -->
+            <nav th:if="${pageResult.pages > 1}" aria-label="Page navigation" class="text-center">
+                <ul class="pagination">
+                    <li th:class="${pageResult.pageNum == 1 ? 'disabled' : ''}">
+                        <a th:href="@{/drone/list(pageNum=${pageResult.pageNum - 1}, droneName=${droneName}, model=${model}, manufacturer=${manufacturer}, status=${status})}" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    <li th:each="i : ${#numbers.sequence(1, pageResult.pages)}" th:class="${i == pageResult.pageNum ? 'active' : ''}">
+                        <a th:href="@{/drone/list(pageNum=${i}, droneName=${droneName}, model=${model}, manufacturer=${manufacturer}, status=${status})}" th:text="${i}">1</a>
+                    </li>
+                    <li th:class="${pageResult.pageNum == pageResult.pages ? 'disabled' : ''}">
+                        <a th:href="@{/drone/list(pageNum=${pageResult.pageNum + 1}, droneName=${droneName}, model=${model}, manufacturer=${manufacturer}, status=${status})}" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框 -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title">确认删除</h4>
+                </div>
+                <div class="modal-body">
+                    <p>确定要删除这个无人机信息吗？此操作不可恢复。</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-danger" id="confirmDelete">删除</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/js/bootstrap.min.js"></script>
+    <script>
+        var deleteId = null;
+
+        $(document).ready(function() {
+            // 全选/取消全选
+            $('#selectAll').on('change', function() {
+                $('input[name="droneIds"]').prop('checked', $(this).prop('checked'));
+            });
+
+            // 确认删除
+            $('#confirmDelete').on('click', function() {
+                if (deleteId) {
+                    $.ajax({
+                        url: '/drone/delete/' + deleteId,
+                        type: 'POST',
+                        success: function(response) {
+                            if (response.success) {
+                                location.reload();
+                            } else {
+                                alert(response.message);
+                            }
+                        }
+                    });
+                }
+                $('#deleteModal').modal('hide');
+            });
+        });
+
+        function deleteDrone(id) {
+            deleteId = id;
+            $('#deleteModal').modal('show');
+        }
+
+        function batchDelete() {
+            var ids = [];
+            $('input[name="droneIds"]:checked').each(function() {
+                ids.push($(this).val());
+            });
+
+            if (ids.length === 0) {
+                alert('请选择要删除的无人机');
+                return;
+            }
+
+            if (confirm('确定要删除选中的 ' + ids.length + ' 个无人机吗？')) {
+                $.ajax({
+                    url: '/drone/deleteBatch',
+                    type: 'POST',
+                    data: { ids: ids },
+                    traditional: true,
+                    success: function(response) {
+                        if (response.success) {
+                            location.reload();
+                        } else {
+                            alert(response.message);
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
